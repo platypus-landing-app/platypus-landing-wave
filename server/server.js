@@ -17,6 +17,7 @@ import { deriveLeadTemperature } from "./utils/leadTemperature.js";
 import { sendWhatsAppLikeNotification } from "./utils/whatsappStub.js";
 import { sendLeadConfirmationToParent } from "./utils/parentConfirmationEmail.js";
 import { sendIosWaitlistConfirmation } from "./utils/iosWaitlistEmail.js";
+import { relayLeadToPlatypus } from "./utils/platypusRelay.js";
 import TelegramBot from "node-telegram-bot-api";
 
 // --- MongoDB Connection ---
@@ -259,6 +260,23 @@ app.post("/api/leads/track-partial", async (req, res) => {
             sendPartialLeadNotification(partialLeadData).catch(err => {
                 console.error('⚠️  Telegram partial lead notification failed:', err.message);
             });
+
+            // Relay to platypus-platform admin telemetry (fire-and-forget).
+            // Phone may still be null at this point — relay returns early
+            // when no phone is present, so this is safe to call regardless.
+            relayLeadToPlatypus({
+                phone: partialLeadData.phone,
+                role: 'PARENT',
+                source: 'landing/partial',
+                name: partialLeadData.full_name,
+                email: partialLeadData.email,
+                notes: `status=${partialLeadData.status} step=${partialLeadData.step_reached}`,
+                metadata: { form_data: partialLeadData.form_data, page_url: partialLeadData.metadata?.page_url },
+                ip: partialLeadData.metadata?.ip_address,
+                userAgent: partialLeadData.metadata?.user_agent,
+            }).catch(err => {
+                console.error('⚠️  Platypus relay failed (non-critical):', err?.message);
+            });
         }
 
         res.status(200).json({
@@ -368,6 +386,24 @@ app.post("/api/leads/verify-phone-and-save", otpVerifyLimiter, async (req, res) 
             await db.collection("partial_leads").insertOne(partialLeadData);
             console.log(`✅ Created new partial lead for ${phone}`);
         }
+
+        // Relay verified-phone partial lead to platypus-platform admin
+        // telemetry (fire-and-forget). silent:true keeps Telegram
+        // single-source (existing Telegram fire path lives upstream in
+        // the track-partial handler).
+        relayLeadToPlatypus({
+            phone,
+            role: 'PARENT',
+            source: 'landing/partial-verified',
+            name: partialLeadData.full_name,
+            email: partialLeadData.email,
+            notes: 'verified',
+            metadata: { form_data: partialLeadData.form_data, firebase_uid: partialLeadData.firebase_uid },
+            ip: partialLeadData.metadata?.ip_address,
+            userAgent: partialLeadData.metadata?.user_agent,
+        }).catch(err => {
+            console.error('⚠️  Platypus relay failed (non-critical):', err?.message);
+        });
 
         res.status(200).json({
             success: true,
@@ -781,6 +817,35 @@ app.post("/api/applications/submit", bookingLimiter, async (req, res) => {
             console.error('⚠️  Application confirmation email failed:', err.message);
         });
 
+        // Relay to platypus-platform admin telemetry as a GUARDIAN
+        // ParentInterest row — landing-page guardian-job applications
+        // were previously invisible in /signup-telemetry. silent:true
+        // because sendApplicationNotification above already fired.
+        relayLeadToPlatypus({
+            phone: applicationData.phone,
+            role: 'GUARDIAN',
+            source: `landing/jobs/${applicationData.role || 'unknown'}`,
+            name: applicationData.full_name,
+            email: applicationData.email,
+            notes: applicationData.why_join,
+            metadata: {
+                role: applicationData.role,
+                city: applicationData.city,
+                area: applicationData.area,
+                experience: applicationData.experience,
+                has_own_transport: applicationData.has_own_transport,
+                resume_name: applicationData.resume_name,
+                available_days: applicationData.available_days,
+                preferred_slots: applicationData.preferred_slots,
+                can_start_immediately: applicationData.can_start_immediately,
+                animal_experience: applicationData.animal_experience,
+            },
+            ip: applicationData.metadata?.ip_address,
+            userAgent: applicationData.metadata?.user_agent,
+        }).catch(err => {
+            console.error('⚠️  Platypus relay failed (non-critical):', err?.message);
+        });
+
         res.status(201).json({
             success: true,
             message: "Application submitted successfully! We'll review and get back to you within 48 hours.",
@@ -948,6 +1013,34 @@ app.post("/api/bookings/save-send-booking-email", bookingLimiter, async (req, re
         //    place of WhatsApp/SMS auto-reply until those channels are wired)
         sendLeadConfirmationToParent({ ...booking, _id: result.insertedId }).catch(err => {
             console.error('⚠️  Parent confirmation email failed (non-critical):', err.message);
+        });
+
+        // 10. Relay to platypus-platform admin telemetry (fire-and-forget).
+        //     silent:true because step (7) already sent the Telegram alert —
+        //     duplicating it would noise up ops.
+        relayLeadToPlatypus({
+            phone: booking.mobile,
+            role: 'PARENT',
+            source: 'landing/booking',
+            name: booking.fullName,
+            email: booking.email,
+            notes: booking.leadTemperature ? `lead_temperature=${booking.leadTemperature}` : null,
+            metadata: {
+                dogs: booking.dogs,
+                address: booking.address,
+                preferredDate: booking.preferredDate,
+                timeSlots: booking.timeSlots,
+                timeSlot: booking.timeSlot,
+                walksPerDay: booking.walksPerDay,
+                durationMinutes: booking.durationMinutes,
+                currentSituation: booking.currentSituation,
+                whatsappEnabled: booking.whatsappEnabled,
+                leadTemperature: booking.leadTemperature,
+            },
+            ip: booking.ipAddress,
+            userAgent: booking.userAgent,
+        }).catch(err => {
+            console.error('⚠️  Platypus relay failed (non-critical):', err?.message);
         });
 
         res.status(201).json({
