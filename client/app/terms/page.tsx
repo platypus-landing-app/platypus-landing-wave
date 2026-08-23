@@ -25,7 +25,7 @@ export default function TermsOfServicePage() {
             <h1 className="text-4xl md:text-5xl font-bold mb-4 font-domine text-gray-900">
               Terms of Service
             </h1>
-            <p className="text-sm text-gray-500 mb-12">Last updated: March 2026</p>
+            <p className="text-sm text-gray-500 mb-12">Last updated: 23 August 2026</p>
 
             <div className="prose prose-gray max-w-none space-y-10 text-gray-700 leading-relaxed">
               <section>
@@ -175,8 +175,10 @@ export default function TermsOfServicePage() {
                     pet&apos;s health, behavior, and any special requirements.
                   </li>
                   <li>
-                    Our total liability to any user shall not exceed the amount paid by that user in
-                    the preceding 12 months.
+                    Our aggregate liability to any user under or in connection with these Terms is
+                    capped at the amount paid by that user to Platypus in the 90 days preceding the
+                    event giving rise to the claim, or INR 10,000, whichever is higher. This cap does
+                    not apply to liability that cannot legally be limited under Indian law.
                   </li>
                 </ul>
               </section>

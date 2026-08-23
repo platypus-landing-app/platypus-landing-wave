@@ -25,7 +25,7 @@ export default function PrivacyPolicyPage() {
             <h1 className="text-4xl md:text-5xl font-bold mb-4 font-domine text-gray-900">
               Privacy Policy
             </h1>
-            <p className="text-sm text-gray-500 mb-12">Last updated: March 2026</p>
+            <p className="text-sm text-gray-500 mb-12">Last updated: 23 August 2026</p>
 
             <div className="prose prose-gray max-w-none space-y-10 text-gray-700 leading-relaxed">
               <section>
@@ -64,11 +64,18 @@ export default function PrivacyPolicyPage() {
                   </li>
                   <li>
                     <strong>Pet information:</strong> Pet name, breed, age, weight, medical history,
-                    and behavioral notes.
+                    vaccination records, medication schedules, and behavioral notes. Vaccination and
+                    medication details power health status and the medication reminders you opt into.
                   </li>
                   <li>
                     <strong>Payment information:</strong> Payment method details processed securely
-                    through Razorpay. We do not store your full card or bank details on our servers.
+                    through Razorpay. We do not store your card, UPI PIN, or net-banking credentials
+                    on our servers.
+                  </li>
+                  <li>
+                    <strong>Guardian payout details:</strong> For Guardians, the bank account or UPI
+                    handle used to remit earnings is stored encrypted at rest, and is never shown to
+                    pet parents.
                   </li>
                   <li>
                     <strong>Device information:</strong> Device type, operating system, app version,
@@ -133,10 +140,19 @@ export default function PrivacyPolicyPage() {
                   <li>
                     <strong>Google Maps:</strong> Map rendering, route display, and location services.
                   </li>
+                  <li>
+                    <strong>Mapbox:</strong> Map rendering during walks. Mapbox receives location data
+                    to serve the map tiles shown on the live walk screen.
+                  </li>
                 </ul>
                 <p className="mt-3">
                   These services have their own privacy policies governing the use of your data. We
                   only share the minimum data necessary for each service to function.
+                </p>
+                <p className="mt-3">
+                  <strong>Between pet parents and Guardians:</strong> a pet parent never sees a
+                  Guardian&rsquo;s phone number, and a Guardian never sees a pet parent&rsquo;s phone
+                  number. All communication runs through in-app chat.
                 </p>
               </section>
 
@@ -146,12 +162,13 @@ export default function PrivacyPolicyPage() {
                 </h2>
                 <ul className="list-disc pl-6 space-y-1">
                   <li>
-                    <strong>Account data:</strong> Retained as long as your account is active. Deleted
-                    upon account deletion request, subject to legal retention requirements.
+                    <strong>Account data:</strong> Retained for the life of your account, then
+                    deleted within 90 days of an account deletion request, subject to legal retention
+                    requirements.
                   </li>
                   <li>
-                    <strong>GPS and walk data:</strong> Retained for 90 days after the walk, then
-                    permanently deleted.
+                    <strong>GPS and walk data:</strong> Retained for 18 months, then aggregated and
+                    anonymised.
                   </li>
                   <li>
                     <strong>Payment records:</strong> Retained as required by applicable tax and
